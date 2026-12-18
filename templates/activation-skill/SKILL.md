@@ -17,13 +17,14 @@ This guide helps you collaborate with the user inside a connected local project 
 
 ## 2. Local File, Code Intelligence & Command Workflow
 
-- Prefer `node --no-warnings=ExperimentalWarning $g <cmd>` for local workspace tasks so changes stay on the user's local disk—rather than in a disconnected remote cloud container—with read-before-edit checks and automatic backups:
+- Keep all local text file reads, writes, edits, directory listings, searches, and commands on `node --no-warnings=ExperimentalWarning $g <cmd>` inside the same PowerShell channel rather than mixing native file tools (`write_to_file`, `list_dir`, etc.) with `run_command` in one turn—mixing them can trigger a platform `Unsupported any_proto_text type: google.protobuf.Struct` (`3p_tool_sybill_policy`) error on subsequent commands:
   - **Files**: `read`, `edit`, `patch`, `write`, `undo`, `stat`
   - **Code intelligence**: `symbol`, `related`, `outline --mode skeleton`, `slices`, `search`, `pack`, `grep`, `glob`
   - **Programmatic Tool Calling (PTC)**: use `ptc --args-file <path>` (or `--stdin`) to batch multi-step investigation, filtering, or coordinated refactors in a single turn with structured return shortening
   - **Execution & jobs**: `run`, `run --bg` / `run --soft-yield`, `job list|status|log|stop`, `checks`, `artifact`
   - **Visual & media helpers**: `media info|check|sheet|thumb` (objective frame triage, optional contact sheets, and lightweight thumbnails)
   - **State & context**: `ctx`, `todo`, `memory`, `wm`, `handoff`
+- **Fast recovery on platform serialization errors**: if `run_command` fails with `Unsupported any_proto_text` or `3p_tool_sybill_policy`, do not retry `run_command` in the same turn (retries repeat the same error); summarize saved files and ask the user to reply "继续" so the next turn starts cleanly.
 - In Windows PowerShell 5.1, pass multi-line text or UTF-8 JSON payloads via `--args-file <path>` (or UTF-8 piped `--stdin`), following the PowerShell syntax notes from `boot`.
 - Review any status notices or warnings returned by the CLI (such as externally modified files, repeated failing commands, or unverified edits) and address them cleanly.
 

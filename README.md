@@ -62,7 +62,7 @@ node dist/gwh.mjs install
 
 # 3. 验证全局命令安装成功
 gwh --version
-# 预期输出：gwh 2.1.0
+# 预期输出：gwh 2.1.1
 ```
 
 > **可选：从源码重新构建（开发或自定义修改后）**
@@ -157,7 +157,9 @@ Gemini 会在本地 PowerShell 中自动设定快捷变量 `$g = "<workspace>\.h
    运行 `npm prefix -g` 查看全局 npm 目录（通常为 `%APPDATA%\npm`），确认它已加入 Windows 环境变量 `PATH`，然后重开终端；或者直接用 `node "<仓库路径>\dist\gwh.mjs" init <目标目录>`。
 2. **为什么在 Gemini 网页版里用 `node ... .harness\bin\gwh.mjs` 而不是直接敲 `gwh`？**
    Gemini 网页版的 Windows 沙盒策略会拦截未列白的全局垫片，且只放行当前已连接目录内的文件。使用 `gwh init` 生成的自包含 `.harness/bin/gwh.mjs` + 官方放行的 `node` 可 100% 稳定穿透且自动锚定工作区。
-3. **升级或卸载怎么操作？**
+3. **遇到 `Unsupported any_proto_text type: google.protobuf.Struct` / `3p_tool_sybill_policy` 报错怎么办？**
+   这是 Gemini 网页版后端在**同一轮内混用原生文件工具（如 `write_to_file`/`list_dir`）与 `run_command`** 时的平台序列化 Bug。`gwh` v2.1.1 已通过两层机制规避：① 全程经由 `gwh` 单通道完成文本读写，不混用原生文件工具；② 万一命中该报错立刻停止同轮无效重试，用户回复“继续”开启下一轮即可立即恢复。
+4. **升级或卸载怎么操作？**
    - **升级**：在本仓库执行 `git pull; node dist/gwh.mjs install`（如改过源码先 `npm run build`），然后在已有项目执行 `gwh init --force`。
    - **从某个项目移除**：直接删除项目根目录的 `.harness/` 与 `GEMINI.md`（若为隐身安装，可顺手清理 `.git/info/exclude` 中对应两行）。
 

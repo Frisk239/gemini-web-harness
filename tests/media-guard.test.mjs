@@ -200,6 +200,8 @@ describe('gwh v2.1: media toolkit (info, check, sheet, thumb) & single-turn imag
     assert.ok(lines.length <= 45, `Activation Skill too long: ${lines.length} lines`);
     assert.match(skillText, /at most 2 images per turn/i);
     assert.match(skillText, /media info\|check\|sheet\|thumb/);
+    assert.match(skillText, /3p_tool_sybill_policy/);
+    assert.match(skillText, /Unsupported any_proto_text/);
     for (const banned of ['takeover', 'STRICTLY BANNED', 'never bypass', 'obey <harness-reminder>', 'Hard stop']) {
       assert.ok(!skillText.includes(banned), `Activation Skill must not contain Model-Armor trigger: ${banned}`);
     }
@@ -209,5 +211,6 @@ describe('gwh v2.1: media toolkit (info, check, sheet, thumb) & single-turn imag
     assert.ok(Buffer.byteLength(bootRes.stdout, 'utf8') <= 8000, 'boot exceeded 8KB budget');
     assert.match(bootRes.stdout, /media info\|check\|sheet\|thumb/);
     assert.match(bootRes.stdout, /view <=2 images\/turn/);
+    assert.match(bootRes.stdout, /sybill/);
   });
 });

@@ -18320,7 +18320,7 @@ async function handleBoot(args, ctx) {
     `# GWH Boot \u2014 Preflight OK`,
     `- **Env**: \`${cwdPosix}\` | ${os3.platform()} ${os3.arch()} | Node ${process.version} | ${modeDisplay}`,
     `- **PowerShell 5.1 Guard**: BANNED \`bash\`, \`find\`, \`convert\`, \`&&\`, \`||\`, \`<<'EOF'\`, \`rm -rf\`, \`grep\`, \`python3\`. USE \`;\` + \`$LASTEXITCODE\`, \`--args-file <path>\`, \`python\`.`,
-    `- **Contract**: Route local ops via \`${cliInvoke}\` (tip: \`$g = ".\\.harness\\bin\\gwh.mjs"\`, then \`node --no-warnings=ExperimentalWarning $g <cmd>\`); **Cloud Sandbox BANNED**; Simplified Chinese prose; evidence-first (\`verify\`/\`evidence\`); verify assets via \`stat\`.`,
+    `- **Contract**: Keep local text/file/cmd ops on \`${cliInvoke}\` (tip: \`$g = ".\\.harness\\bin\\gwh.mjs"\`) \u2014 avoid mixing native file tools + \`run_command\` in one turn (triggers \`sybill\` Struct error; if hit, stop retrying & ask user to reply "\u7EE7\u7EED"); **Cloud Sandbox BANNED**; Simplified Chinese; evidence-first (\`verify\`/\`evidence\`); verify assets via \`stat\`.`,
     "",
     `## CLI Quick Syntax`,
     `- Read/Intel: \`read <p>\` | \`grep <pat> [-U -o]\` | \`glob <pat>\` | \`outline <p> [--mode skeleton]\` | \`symbol <n> [--enclosing]\` | \`related <p>\` | \`slices\` | \`search\` | \`pack <p>\` | \`stat <p>\``,
@@ -22614,7 +22614,7 @@ var verifyCommands = {
 };
 
 // src/index.ts
-var GWH_VERSION = "2.1.0";
+var GWH_VERSION = "2.1.1";
 var ALL_COMMANDS = {
   ...fsCommands,
   ...searchCommands,

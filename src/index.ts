@@ -25,7 +25,7 @@ import { suggestClosestNames } from "./utils/output.js";
 import { getGlobalHome } from "./utils/paths.js";
 import { bumpCallCount, getReminders } from "./utils/state-store.js";
 
-const GWH_VERSION = "2.1.0";
+const GWH_VERSION = "2.1.1";
 
 const ALL_COMMANDS: Record<string, CommandHandler> = {
   ...fsCommands,
