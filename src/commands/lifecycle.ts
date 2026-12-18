@@ -743,7 +743,7 @@ async function handleBoot(args: string[], ctx: CliContext): Promise<CommandResul
     `- Read/Intel: \`read <p>\` | \`grep <pat> [-U -o]\` | \`glob <pat>\` | \`outline <p> [--mode skeleton]\` | \`symbol <n> [--enclosing]\` | \`related <p>\` | \`slices\` | \`search\` | \`pack <p>\` | \`stat <p>\``,
     `- Edit/Patch: \`edit --args-file <f>\` | \`write <p> --args-file <f>\` | \`patch --args-file <f>\` | \`undo [--steps 1]\``,
     `- PTC/Exec/Jobs: \`ptc --args-file <f>\` (multi-step JS sandbox + \`tools.*\` + \`store/load\`) | \`run "<ps5>" [--bg|--soft-yield 60]\` | \`job list|status|log|stop\``,
-    `- Verify/State: \`verify [--assert <json>]\` | \`evidence [--claim "..."]\` | \`todo read|write\` | \`wm init|show|update\` | \`memory list|write\` | \`ctx index|search\` | \`handoff\``,
+    `- Verify/Media/State: \`verify [--assert <json>]\` | \`evidence\` | \`media info|check|sheet|thumb <dir>\` (view <=2 images/turn!) | \`todo\` | \`wm\` | \`memory\` | \`ctx\` | \`handoff\``,
     `- Skills/WF: \`skills search "<q>"\` -> \`skills inspect <name>\` -> \`skills read <name> <rel>\` | \`workflows render <name> --args "..."\``,
     "",
     `## Workspace State`,

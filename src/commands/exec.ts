@@ -39,6 +39,7 @@ import {
 } from "../utils/output.js";
 import { getArtifactsDir, isPathInside, resolveWorkspacePath } from "../utils/paths.js";
 import { terminateProcessTree } from "../utils/process-tree.js";
+import { detectImageBatchInText } from "./media.js";
 import {
   appendRunHistory,
   detectRunaway,
@@ -995,12 +996,15 @@ function finalizeRunOutput(input: {
     renderedBody += `\n[Command exited with code ${exitCode}]`;
   }
 
+  const imageBatchGuard = !isError ? detectImageBatchInText(cwd, combined) : undefined;
+
   return {
     exitCode: isError ? exitCode || 1 : EXIT_CODES.OK,
     stdout: renderedBody + "\n",
     reminderEvent: {
       staleFilesAfterRun,
       runawayReason,
+      ...(imageBatchGuard ? { imageBatchGuard } : {}),
     },
     data: {
       exitCode: isError ? exitCode || 1 : 0,

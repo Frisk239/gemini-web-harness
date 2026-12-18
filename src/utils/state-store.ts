@@ -437,6 +437,18 @@ export function getReminders(
     );
   }
 
+  if (event.imageBatchGuard && event.imageBatchGuard.count >= 3) {
+    const { count, totalBytes, targetHint } = event.imageBatchGuard;
+    const sizeNote =
+      totalBytes !== undefined
+        ? ` (${totalBytes >= 1024 * 1024 ? `${(totalBytes / (1024 * 1024)).toFixed(2)} MB` : `${Math.round(totalBytes / 1024)} KB`})`
+        : "";
+    const targetArg = targetHint ? ` ${targetHint}` : " <dir>";
+    reminders.push(
+      `<harness-reminder event="image-batch-guard">Detected ${count} image files${sizeNote}. To prevent single-turn request payload crashes in Gemini Web, inspect at most 2 images per turn sequentially (do NOT read 3+ raw images in parallel in one turn). Optional helpers: \`media check${targetArg}\`, \`media thumb <files>\`, or \`media sheet${targetArg}\`. This is a temporary runtime reminder for this turn only; do not save it to Memory or Skills.</harness-reminder>`,
+    );
+  }
+
   const dirty = loadDirtyFiles(cwd);
   if (
     dirty.length > 0 &&

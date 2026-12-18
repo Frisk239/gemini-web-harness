@@ -774,6 +774,50 @@ async function handlePtc(args: string[], ctx: CliContext): Promise<CommandResult
       return invokeChild("stat", "stat", paths, "parallel", { summaryInput: input });
     },
 
+    media: makeSubcommandGroup(
+      "media",
+      new Set(["info", "check"]),
+      new Set(["sheet", "thumb"]),
+      {
+        info: (input) => {
+          const obj = typeof input === "string" ? { target: input } : asRecord(input);
+          const t = getStringField(obj, "target", "path", "dir") ?? ".";
+          const a = [t];
+          if (obj.recursive) a.push("--recursive");
+          return { sub: "info", args: a };
+        },
+        check: (input) => {
+          const obj = typeof input === "string" ? { target: input } : asRecord(input);
+          const t = getStringField(obj, "target", "path", "dir") ?? ".";
+          const a = [t];
+          if (obj.recursive) a.push("--recursive");
+          return { sub: "check", args: a };
+        },
+        sheet: (input) => {
+          const obj = typeof input === "string" ? { target: input } : asRecord(input);
+          const t = getStringField(obj, "target", "path", "dir") ?? ".";
+          const a = [t];
+          if (obj.cols !== undefined) a.push("--cols", String(obj.cols));
+          if (obj.rows !== undefined) a.push("--rows", String(obj.rows));
+          if (obj.maxKb !== undefined) a.push("--max-kb", String(obj.maxKb));
+          if (obj.outDir) a.push("--out-dir", String(obj.outDir));
+          if (obj.recursive) a.push("--recursive");
+          return { sub: "sheet", args: a };
+        },
+        thumb: (input) => {
+          const obj = typeof input === "string" ? { target: input } : asRecord(input);
+          const targets = Array.isArray(obj.paths)
+            ? obj.paths.map(String)
+            : [getStringField(obj, "target", "path") ?? "."];
+          const a = [...targets];
+          if (obj.maxDim !== undefined) a.push("--max-dim", String(obj.maxDim));
+          if (obj.maxKb !== undefined) a.push("--max-kb", String(obj.maxKb));
+          if (obj.outDir) a.push("--out-dir", String(obj.outDir));
+          return { sub: "thumb", args: a };
+        },
+      },
+    ),
+
     // --- HYBRID PARALLEL/SEQUENTIAL COMMAND GROUPS ---
     ctx: makeSubcommandGroup(
       "ctx",

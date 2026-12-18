@@ -47,6 +47,7 @@ All operations inside the **Connected Workspace** MUST route through `gwh` in lo
 | Programmatic Tool Calling (one-turn multi-step) | `ptc --args-file <path>` (or `--stdin`) |
 | Shell commands, background jobs & parallel checks | `run "<PS 5.1 cmd>"`, `run --bg` / `run --soft-yield`, `job list\|status\|log\|stop`, `checks` |
 | Large-output FTS5 knowledge base & artifacts | `ctx index`, `ctx search`, `artifact list\|read` |
+| Multi-image triage, thumbnails & contact sheets | `media info\|check\|sheet\|thumb <dir>` |
 | Tasks, working memory, long memory | `todo`, `wm`, `memory` |
 | Skills, smart verification, evidence, handoff | `skills list\|search\|inspect\|read`, `verify`, `evidence`, `handoff` |
 
@@ -54,6 +55,7 @@ All operations inside the **Connected Workspace** MUST route through `gwh` in lo
 - **Cloud Sandbox Ban**: Never use Gemini's disconnected Cloud Sandbox for local workspace tasks. All workspace reads, edits, builds, and tests run strictly inside the **Connected Workspace** via `gwh`.
 - **Native Gemini Tools Allowed ONLY For**: External web search/browsing, multimodal image/PDF reading or image generation, and external Google Workspace lookups.
 - **Local Generated-Asset Verification**: Whenever you generate images, documents, charts, or exports, explicitly save them into `<workspace>/assets/generated/` (or the user-specified path) and verify existence and size on disk via `stat <path>` or `glob` before citing or delivering them.
+- **Single-Turn Visual Payload Cap**: Inspect **at most 2 images per turn** sequentially (never batch-read 3+ raw high-res images in parallel in a single turn, which aborts Gemini Web requests before compaction can run). For 3+ frames/previews, inspect in sequential batches of 1–2, or optionally use `media check <dir>` (zero-token black/overexposed/duplicate triage), `media thumb <files>`, or `media sheet <dir>`.
 - **Windows PowerShell 5.1 Discipline**: Always use `;` followed by checking `$LASTEXITCODE`, `--args-file <path>` or PowerShell here-strings `@'...'@`, `python`, and `$env:TEMP`. Never emit POSIX shell chaining, POSIX heredocs, or Linux-only utilities.
 
 ## 3. Skill Routing & Execution Flow

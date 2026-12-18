@@ -1,4 +1,4 @@
-# Gemini Web Harness (`gwh` v2.0)
+# Gemini Web Harness (`gwh` v2.1)
 
 面向 **Gemini 网页版 Task Mode（连接本地文件夹模式）** 的零运行期依赖 TypeScript + Node 24 工程治理与代码智能底座。
 
@@ -23,6 +23,8 @@
   - 未配置 `verify.commands` 时自动探测 Node/TS、Python、Go、Rust 技术栈；支持 `doneChecks` 机器断言、自动提取 `spec.md` 断言、未闭环待办与合并冲突扫描、`reviewTier` 分级，以及 ≤14 KB 溯源证据简报。
 - **零依赖 SQLite FTS5 知识库（`ctx`）与 9 段式交接（`handoff`）**：
   - 直接复用 Node 24 内置 `node:sqlite` FTS5 索引大日志与长文档（支持中英文与 `C++` 等符号检索），并提供 9 段式自动脱敏无损换窗交接包。
+- **防多图单轮撑爆护栏与本地视觉工具箱（`media` / `sheet`）**：
+  - 针对 Gemini Web 单轮并发读取多张高清大图导致回合中断的痛点，在 `glob` 与 `run` 检测到 ≥3 张图片时自动触发 `<harness-reminder event="image-batch-guard">`，强制限定**每轮最多查看 2 张图**；并可选提供零视觉 Token 体检（`media check`：抓全黑/过曝/纯色/分辨率不一致/重复帧）、轻量化单帧缩放（`media thumb`）与带编号网格总览图（`media sheet`，每张硬控 ≤480 KB）。
 
 ---
 
@@ -60,7 +62,7 @@ node dist/gwh.mjs install
 
 # 3. 验证全局命令安装成功
 gwh --version
-# 预期输出：gwh 2.0.0
+# 预期输出：gwh 2.1.0
 ```
 
 > **可选：从源码重新构建（开发或自定义修改后）**
@@ -143,6 +145,7 @@ Gemini 会在本地 PowerShell 中自动设定快捷变量 `$g = "<workspace>\.h
 | **单轮编排 (PTC)** | `ptc [--args-file <path> \| --stdin]` | Node 24 隔离脚本并行调研/过滤/协同修改与结构化溢盘 |
 | **执行与后台作业** | `run [--bg \| --soft-yield]` / `job list\|status\|log\|stop\|clean` / `checks` / `artifact` | PowerShell 安全执行、后台作业看门狗、进程树清理、并发检查、溢盘读取 |
 | **智能验证与证据** | `verify [--assert ...]` / `evidence [--claim ...]` | 自动栈探测 + `doneChecks` 机器断言 + 待办/冲突门禁 + ≤14 KB 证据简报 |
+| **视觉防爆与媒体** | `media info\|check\|sheet\|thumb <dir>`（别名 `sheet`） | 零 Token 坏帧体检、单帧压缩与 ≤480 KB 网格总览，配合每轮 ≤2 图护栏防崩溃 |
 | **上下文与延续** | `ctx` / `todo` / `memory` / `wm` / `handoff` | Node 24 FTS5 检索、单 `in_progress` 待办、跨会话记忆、工作记忆、9 段交接 |
 | **技能与工作流** | `skills list\|search\|inspect\|read\|validate\|import\|export-zip` / `workflows list\|render` | 本地技能发现、按需加载、引用读取、规范校验与标准化工作流渲染 |
 

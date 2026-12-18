@@ -1,11 +1,12 @@
-# GEMINI.md — Workspace Harness Router (`gwh` v2.0)
+# GEMINI.md — Workspace Harness Router (`gwh` v2.1)
 
-This **Connected Workspace** uses **Gemini Web Harness (`gwh` v2.0)** via its self-contained local engine:
+This **Connected Workspace** uses **Gemini Web Harness (`gwh` v2.1)** via its self-contained local engine:
 `$g = ".\.harness\bin\gwh.mjs"; node --no-warnings=ExperimentalWarning $g <cmd>`
 
 ## Quick Entry
 - First run `$g = "<workspace>\.harness\bin\gwh.mjs"; node --no-warnings=ExperimentalWarning $g boot` to load the PowerShell 5.1 guard, CLI syntax cheatsheet, Git/todo/jobs/memory snapshot, and local skill catalog.
-- Use `node --no-warnings=ExperimentalWarning $g <cmd>` for files (`read`/`edit`/`patch`/`write`/`undo`/`stat`), code intelligence (`symbol`/`related`/`outline --mode skeleton`/`slices`/`search`/`pack`/`grep`/`glob`), multi-step `ptc`, background jobs (`run --bg`/`--soft-yield`, `job list|status|log|stop`), and state (`ctx`/`todo`/`memory`/`wm`/`handoff`).
+- Use `node --no-warnings=ExperimentalWarning $g <cmd>` for files (`read`/`edit`/`patch`/`write`/`undo`/`stat`), code intelligence (`symbol`/`related`/`outline --mode skeleton`/`slices`/`search`/`pack`/`grep`/`glob`), multi-step `ptc`, background jobs (`run --bg`/`--soft-yield`, `job list|status|log|stop`), media inspection (`media info|check|sheet|thumb`), and state (`ctx`/`todo`/`memory`/`wm`/`handoff`).
+- When inspecting images/renders/screenshots, view **at most 2 images per turn** sequentially to avoid single-turn request payload aborts (optionally use `media check`, `media thumb`, or `media sheet`).
 - Pass multi-line or UTF-8 JSON payloads via `--args-file <path>` (or UTF-8 `--stdin`).
 - Load local guides on demand via `skills search` -> `skills inspect <name>` -> `skills read <name> <relpath>`; render templates via `workflows render <debug|review|verify|handoff>`.
 

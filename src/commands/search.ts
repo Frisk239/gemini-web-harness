@@ -22,6 +22,7 @@ import {
 } from "../utils/skeleton.js";
 import type { SearchFileMatches, SearchLineMatch } from "../utils/smart-search.js";
 import { extractSymbolsFromLines, type CodeSymbol } from "../utils/symbols.js";
+import { IMAGE_BATCH_COUNT_THRESHOLD, isImageFilePath } from "./media.js";
 
 // ============================================================================
 // Batch Dispatcher Hook (wired by src/index.ts to avoid circular imports)
@@ -972,7 +973,30 @@ async function handleGlob(args: string[], ctx: CliContext): Promise<CommandResul
     if (matched.length > limit) {
       out += `\n... [showing ${limit} of ${matched.length} files; refine glob pattern or pass --limit N]`;
     }
-    return { exitCode: EXIT_CODES.OK, stdout: out + "\n", data: payload };
+    const imageMatches = matched.filter((f) => isImageFilePath(f.relPosix));
+    let imageBatchGuard: { count: number; totalBytes?: number; targetHint?: string } | undefined;
+    if (imageMatches.length >= IMAGE_BATCH_COUNT_THRESHOLD) {
+      let imgBytes = 0;
+      for (const img of imageMatches) {
+        try {
+          imgBytes += fs.statSync(img.absPath).size;
+        } catch {
+          // ignore
+        }
+      }
+      const sampleDir = path.posix.dirname(imageMatches[0].relPosix);
+      imageBatchGuard = {
+        count: imageMatches.length,
+        totalBytes: imgBytes > 0 ? imgBytes : undefined,
+        targetHint: sampleDir === "." ? pattern : sampleDir,
+      };
+    }
+    return {
+      exitCode: EXIT_CODES.OK,
+      stdout: out + "\n",
+      data: payload,
+      ...(imageBatchGuard ? { reminderEvent: { imageBatchGuard } } : {}),
+    };
   } catch (err) {
     return handleSearchError(err);
   }

@@ -221,4 +221,9 @@ export interface ReminderEvent {
   staleFilesAfterRun?: string[];
   runawayReason?: string;
   jobAntiPoll?: boolean;
+  imageBatchGuard?: {
+    count: number;
+    totalBytes?: number;
+    targetHint?: string;
+  };
 }

@@ -5,7 +5,7 @@ description: "Use when working inside a connected local project folder in Task M
 
 # Local Project Workflow with `.harness/bin/gwh.mjs`
 
-This guide helps you collaborate with the user inside a connected local project folder using Node.js and the workspace's self-contained `gwh` v2.0 CLI in Gemini Web Task Mode.
+This guide helps you collaborate with the user inside a connected local project folder using Node.js and the workspace's self-contained `gwh` v2.1 CLI in Gemini Web Task Mode.
 
 ## 1. Workspace Check & Shortcut
 
@@ -22,6 +22,7 @@ This guide helps you collaborate with the user inside a connected local project 
   - **Code intelligence**: `symbol`, `related`, `outline --mode skeleton`, `slices`, `search`, `pack`, `grep`, `glob`
   - **Programmatic Tool Calling (PTC)**: use `ptc --args-file <path>` (or `--stdin`) to batch multi-step investigation, filtering, or coordinated refactors in a single turn with structured return shortening
   - **Execution & jobs**: `run`, `run --bg` / `run --soft-yield`, `job list|status|log|stop`, `checks`, `artifact`
+  - **Visual & media helpers**: `media info|check|sheet|thumb` (objective frame triage, optional contact sheets, and lightweight thumbnails)
   - **State & context**: `ctx`, `todo`, `memory`, `wm`, `handoff`
 - In Windows PowerShell 5.1, pass multi-line text or UTF-8 JSON payloads via `--args-file <path>` (or UTF-8 piped `--stdin`), following the PowerShell syntax notes from `boot`.
 - Review any status notices or warnings returned by the CLI (such as externally modified files, repeated failing commands, or unverified edits) and address them cleanly.
@@ -29,6 +30,7 @@ This guide helps you collaborate with the user inside a connected local project 
 ## 3. Web Search, Assets & Local Guides
 
 - Continue using Gemini's built-in web search and image tools normally; save generated images, HTML pages, or deliverables into `<workspace>/assets/generated/` (or the user-requested path) and confirm existence via `node --no-warnings=ExperimentalWarning $g stat <path>` before reporting saved (explain honestly if only an in-chat preview is available).
+- **Safe multi-image inspection**: to avoid hitting Gemini Web's single-turn request payload limit, inspect **at most 2 images per turn** sequentially (avoid loading 3+ high-resolution images in parallel in one turn). When checking many frames or screenshots, you may inspect 1–2 per turn, run `media check <dir>` for fast pixel/black-frame/duplicate triage, or optionally build compact thumbnails (`media thumb`) or overview grids (`media sheet`).
 - Discover specialized local guides via `skills search "<keywords>"`, open one with `skills inspect <name>`, read supporting references via `skills read <name> <relpath>`, and render workflows via `workflows render <debug|review|verify|handoff> --args "..."`.
 
 ## 4. Communication & Verification

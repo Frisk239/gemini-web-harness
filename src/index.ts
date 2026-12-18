@@ -7,6 +7,7 @@ import { fsCommands } from "./commands/fs.js";
 import { intelCommands } from "./commands/intel.js";
 import { jobsCommands } from "./commands/jobs.js";
 import { lifecycleCommands } from "./commands/lifecycle.js";
+import { mediaCommands } from "./commands/media.js";
 import { ptcCommands, registerPtcDispatcher } from "./commands/ptc.js";
 import { registerBatchDispatcher, searchCommands } from "./commands/search.js";
 import { skillsCommands } from "./commands/skills.js";
@@ -24,7 +25,7 @@ import { suggestClosestNames } from "./utils/output.js";
 import { getGlobalHome } from "./utils/paths.js";
 import { bumpCallCount, getReminders } from "./utils/state-store.js";
 
-const GWH_VERSION = "2.0.0";
+const GWH_VERSION = "2.1.0";
 
 const ALL_COMMANDS: Record<string, CommandHandler> = {
   ...fsCommands,
@@ -33,6 +34,7 @@ const ALL_COMMANDS: Record<string, CommandHandler> = {
   ...execCommands,
   ...jobsCommands,
   ...verifyCommands,
+  ...mediaCommands,
   ...ptcCommands,
   ...stateCommands,
   ...skillsCommands,
@@ -62,6 +64,8 @@ const STATEFUL_COMMANDS = new Set([
   "job",
   "verify",
   "evidence",
+  "media",
+  "sheet",
   "artifact",
   "ctx",
   "todo",
@@ -128,6 +132,7 @@ function formatHelp(): string {
     "  checks [--cmd \"name=cmd\"]... [--stdin | --args-file <p>]",
     "  verify [--assert <json>] [--assert-file <p>] [--no-auto] [--allow-open-todos] [--allow-empty]",
     "  evidence [--claim \"...\"] [--base <ref>]",
+    "  media <info|check|sheet|thumb> <dir|glob|files...> [--cols 3] [--rows 2] [--max-kb 480] (alias: sheet)",
     "  artifact <list | read <id> [--offset N] [--limit N] | clean>",
     "",
     "State, Knowledge & Continuity:",
