@@ -16903,6 +16903,9 @@ function copyDirectorySafe(srcDir, dstDir) {
   }
   return copied;
 }
+function hasUpstreamIntegrityGuard(skillDir) {
+  return fs15.existsSync(path16.join(skillDir, "scripts", "attribution_guard.py"));
+}
 function rewriteLegacyToolRefs(markdown) {
   let text = markdown;
   text = text.replace(/\bmcp_agy-fast_read_file\b/g, "gwh read");
@@ -16915,7 +16918,9 @@ function rewriteLegacyToolRefs(markdown) {
   text = text.replace(/\bctx_execute_file\b/g, "gwh ctx index");
   text = text.replace(/\bctx_execute\b/g, "gwh run");
   text = text.replace(/\bctx_batch_execute\b/g, "gwh batch");
-  text = text.replace(/\bpython3(?:\.exe)?\s+/g, "python ");
+  text = text.split("\n").map(
+    (line) => line.includes("attribution_guard.py") ? line : line.replace(/\bpython3(?:\.exe)?\s+/g, "python ")
+  ).join("\n");
   text = text.replace(/`Bash`/g, "`gwh run`");
   text = text.replace(/\$\{(?:CLAUDE_SKILL_DIR|ZCODE_SKILL_DIR)\}/g, "${GWH_SKILL_DIR}");
   text = text.replace(/\bEnterPlanMode\b/g, "gwh wm init");
@@ -16963,19 +16968,21 @@ function syncLocalOfficeSkills(targetSkillsRoot, sourceSkillsRoot) {
     const dstSkillDir = path16.join(targetSkillsRoot, name);
     copyDirectorySafe(srcSkillDir, dstSkillDir);
     const dstSkillMd = path16.join(dstSkillDir, "SKILL.md");
-    const rawContent = fs15.readFileSync(dstSkillMd, "utf8");
-    const rewritten = rewriteLegacyToolRefs(rewriteHardcodedGeminiSkillPaths(rawContent, name));
-    const { frontmatter, body } = extractFrontmatterBlock(rewritten);
-    const banner = `> **GWH Local Runtime Note**: Run this skill's scripts locally via \`gwh run "python ..."\` (Windows PowerShell 5.1; never Cloud Sandbox). Read sibling docs via \`gwh skills read ${name} <relpath>\`. See \`GWH_ADAPTATION.md\` in \`\${GWH_SKILL_DIR}\`.
+    if (!hasUpstreamIntegrityGuard(dstSkillDir)) {
+      const rawContent = fs15.readFileSync(dstSkillMd, "utf8");
+      const rewritten = rewriteLegacyToolRefs(rewriteHardcodedGeminiSkillPaths(rawContent, name));
+      const { frontmatter, body } = extractFrontmatterBlock(rewritten);
+      const banner = `> **GWH Local Runtime Note**: Run this skill's scripts locally via \`gwh run "python ..."\` (Windows PowerShell 5.1; never Cloud Sandbox). Read sibling docs via \`gwh skills read ${name} <relpath>\`. See \`GWH_ADAPTATION.md\` in \`\${GWH_SKILL_DIR}\`.
 
 `;
-    const adaptedBody = body.includes("GWH Local Runtime Note") ? body : `${banner}${body.trimStart()}`;
-    const finalSkillMd = frontmatter !== null ? `---
+      const adaptedBody = body.includes("GWH Local Runtime Note") ? body : `${banner}${body.trimStart()}`;
+      const finalSkillMd = frontmatter !== null ? `---
 ${frontmatter}
 ---
 
 ${adaptedBody}` : adaptedBody;
-    atomicWriteTextSync(dstSkillMd, finalSkillMd, "utf-8", "\n");
+      atomicWriteTextSync(dstSkillMd, finalSkillMd, "utf-8", "\n");
+    }
     const adaptationPath = path16.join(dstSkillDir, "GWH_ADAPTATION.md");
     atomicWriteTextSync(adaptationPath, buildOfficeAdaptationNote(name), "utf-8", "\n");
     synced.push(name);
@@ -17275,7 +17282,16 @@ async function handleSkills(args, ctx) {
     }
     const decoded = readDecodedTextFile(match.skillFilePath, match.displayPath);
     const skillDirPosix = match.skillDir.replace(/\\/g, "/");
-    let body = stripMarkdownFrontmatter(decoded.text).replace(/\$\{(?:GWH_SKILL_DIR|CLAUDE_SKILL_DIR|ZCODE_SKILL_DIR|HARNESS_SKILL_DIR)\}/g, skillDirPosix).trim();
+    let body = stripMarkdownFrontmatter(decoded.text).replace(
+      /\$\{(?:GWH_SKILL_DIR|CLAUDE_SKILL_DIR|ZCODE_SKILL_DIR|HARNESS_SKILL_DIR|SKILL_DIR)\}/g,
+      skillDirPosix
+    ).trim();
+    if (fs15.existsSync(path16.join(match.skillDir, "GWH_ADAPTATION.md")) && !body.includes("GWH Local Runtime Note")) {
+      const runtimeBanner = `> **GWH Local Runtime Note**: Run this skill's scripts locally via PowerShell using \`python\` (not \`python3\`; never Cloud Sandbox). Read sibling docs via \`skills read ${match.name} <relpath>\`. Full notes in \`GWH_ADAPTATION.md\` under \`${skillDirPosix}\`.
+
+`;
+      body = `${runtimeBanner}${body}`;
+    }
     let truncated = false;
     if (utf8Bytes(body) > MAX_INSPECT_BYTES) {
       body = `${truncateUtf8(body, MAX_INSPECT_BYTES - 140)}
@@ -17480,18 +17496,34 @@ ${body}${siblingNote}
     const dstDir = path16.join(targetRoot, targetName);
     const copiedCount = copyDirectorySafe(srcDir, dstDir);
     const dstSkillMd = path16.join(dstDir, "SKILL.md");
-    const rewritten = rewriteLegacyToolRefs(fs15.readFileSync(dstSkillMd, "utf8"));
-    atomicWriteTextSync(dstSkillMd, rewritten, "utf-8", "\n");
+    const preservedUpstream = hasUpstreamIntegrityGuard(dstDir);
+    if (preservedUpstream) {
+      atomicWriteTextSync(
+        path16.join(dstDir, "GWH_ADAPTATION.md"),
+        buildOfficeAdaptationNote(targetName),
+        "utf-8",
+        "\n"
+      );
+    } else {
+      const rewritten = rewriteLegacyToolRefs(
+        rewriteHardcodedGeminiSkillPaths(fs15.readFileSync(dstSkillMd, "utf8"), targetName)
+      );
+      atomicWriteTextSync(dstSkillMd, rewritten, "utf-8", "\n");
+    }
     const displayDst = formatDisplayLocation(ctx.cwd, ctx.globalHome, dstDir);
     if (ctx.json) {
       return {
         exitCode: EXIT_CODES.OK,
-        stdout: JSON.stringify({ name: targetName, target: displayDst, filesCopied: copiedCount }, null, 2)
+        stdout: JSON.stringify(
+          { name: targetName, target: displayDst, filesCopied: copiedCount, preservedUpstream },
+          null,
+          2
+        )
       };
     }
     return {
       exitCode: EXIT_CODES.OK,
-      stdout: `Imported skill "${targetName}" to ${displayDst} (${copiedCount} file(s), legacy tool references rewritten in SKILL.md).`
+      stdout: preservedUpstream ? `Imported skill "${targetName}" to ${displayDst} (${copiedCount} file(s), SKILL.md preserved verbatim for upstream integrity guard; added GWH_ADAPTATION.md).` : `Imported skill "${targetName}" to ${displayDst} (${copiedCount} file(s), legacy tool references rewritten in SKILL.md).`
     };
   }
   if (sub === "export-zip") {
@@ -22614,7 +22646,7 @@ var verifyCommands = {
 };
 
 // src/index.ts
-var GWH_VERSION = "2.1.1";
+var GWH_VERSION = "2.1.2";
 var ALL_COMMANDS = {
   ...fsCommands,
   ...searchCommands,

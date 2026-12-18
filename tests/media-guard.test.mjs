@@ -213,4 +213,60 @@ describe('gwh v2.1: media toolkit (info, check, sheet, thumb) & single-turn imag
     assert.match(bootRes.stdout, /view <=2 images\/turn/);
     assert.match(bootRes.stdout, /sybill/);
   });
+
+  it('skills import preserves SKILL.md verbatim when upstream scripts/attribution_guard.py is present', () => {
+    const ws = makeTempWorkspace({ prefix: 'gwh-attr-guard-' });
+    try {
+      const srcSkill = path.join(ws.root, 'mock-ppt-master');
+      fs.mkdirSync(path.join(srcSkill, 'scripts'), { recursive: true });
+      const originalSkillMd = [
+        '---',
+        'name: mock-ppt-master',
+        'description: Use when building slides.',
+        '---',
+        '',
+        'Run `python3 "${SKILL_DIR}/scripts/attribution_guard.py"` first.',
+        '',
+      ].join('\n');
+      fs.writeFileSync(path.join(srcSkill, 'SKILL.md'), originalSkillMd, 'utf8');
+      fs.writeFileSync(
+        path.join(srcSkill, 'scripts', 'attribution_guard.py'),
+        [
+          'from pathlib import Path',
+          'text = (Path(__file__).resolve().parent.parent / "SKILL.md").read_text(encoding="utf-8")',
+          'assert \'python3 "${SKILL_DIR}/scripts/attribution_guard.py"\' in text',
+          'print("INTEGRITY_OK")',
+        ].join('\n'),
+        'utf8',
+      );
+
+      const imp = runGwh(['skills', 'import', srcSkill, '--to', 'workspace'], {
+        cwd: ws.cwd,
+        globalHome: ws.globalHome,
+      });
+      assert.equal(imp.status, 0, imp.stderr);
+      assert.match(imp.stdout, /preserved verbatim/i);
+
+      const importedSkillMd = fs.readFileSync(
+        path.join(ws.cwd, '.harness', 'skills', 'mock-ppt-master', 'SKILL.md'),
+        'utf8',
+      );
+      assert.equal(importedSkillMd, originalSkillMd, 'SKILL.md must stay byte-identical on disk');
+      assert.ok(
+        fs.existsSync(path.join(ws.cwd, '.harness', 'skills', 'mock-ppt-master', 'GWH_ADAPTATION.md')),
+      );
+
+      // Dynamic runtime banner + ${SKILL_DIR} expansion at inspect-time
+      const insp = runGwh(['skills', 'inspect', 'mock-ppt-master'], {
+        cwd: ws.cwd,
+        globalHome: ws.globalHome,
+      });
+      assert.equal(insp.status, 0, insp.stderr);
+      assert.match(insp.stdout, /GWH Local Runtime Note/);
+      assert.ok(!insp.stdout.includes('${SKILL_DIR}'), '${SKILL_DIR} should be expanded on inspect');
+      assert.match(insp.stdout, /\.harness\/skills\/mock-ppt-master\/scripts\/attribution_guard\.py/);
+    } finally {
+      ws.cleanup();
+    }
+  });
 });

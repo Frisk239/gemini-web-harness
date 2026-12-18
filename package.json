@@ -1,6 +1,6 @@
 {
   "name": "gemini-web-harness",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "description": "Zero-dependency single-file CLI harness (gwh) for Gemini Web Task Mode",
   "license": "MIT",
   "repository": {

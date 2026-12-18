@@ -899,6 +899,10 @@ function copyDirectorySafe(srcDir: string, dstDir: string): number {
   return copied;
 }
 
+function hasUpstreamIntegrityGuard(skillDir: string): boolean {
+  return fs.existsSync(path.join(skillDir, "scripts", "attribution_guard.py"));
+}
+
 function rewriteLegacyToolRefs(markdown: string): string {
   let text = markdown;
   text = text.replace(/\bmcp_agy-fast_read_file\b/g, "gwh read");
@@ -911,7 +915,15 @@ function rewriteLegacyToolRefs(markdown: string): string {
   text = text.replace(/\bctx_execute_file\b/g, "gwh ctx index");
   text = text.replace(/\bctx_execute\b/g, "gwh run");
   text = text.replace(/\bctx_batch_execute\b/g, "gwh batch");
-  text = text.replace(/\bpython3(?:\.exe)?\s+/g, "python ");
+  // Preserve `python3` on lines carrying upstream attribution_guard.py markers
+  text = text
+    .split("\n")
+    .map((line) =>
+      line.includes("attribution_guard.py")
+        ? line
+        : line.replace(/\bpython3(?:\.exe)?\s+/g, "python "),
+    )
+    .join("\n");
   text = text.replace(/`Bash`/g, "`gwh run`");
   text = text.replace(/\$\{(?:CLAUDE_SKILL_DIR|ZCODE_SKILL_DIR)\}/g, "${GWH_SKILL_DIR}");
   text = text.replace(/\bEnterPlanMode\b/g, "gwh wm init");
@@ -972,18 +984,22 @@ export function syncLocalOfficeSkills(
     const dstSkillDir = path.join(targetSkillsRoot, name);
     copyDirectorySafe(srcSkillDir, dstSkillDir);
 
-    // Rewrite hardcoded .gemini/config/skills/<name> paths and legacy references in SKILL.md
+    // If the upstream skill ships an integrity/attribution guard (e.g. ppt-master's
+    // scripts/attribution_guard.py), preserve SKILL.md byte-identically on disk so its
+    // integrity check passes, and inject GWH runtime notes dynamically via GWH_ADAPTATION.md.
     const dstSkillMd = path.join(dstSkillDir, "SKILL.md");
-    const rawContent = fs.readFileSync(dstSkillMd, "utf8");
-    const rewritten = rewriteLegacyToolRefs(rewriteHardcodedGeminiSkillPaths(rawContent, name));
-    const { frontmatter, body } = extractFrontmatterBlock(rewritten);
-    const banner = `> **GWH Local Runtime Note**: Run this skill's scripts locally via \`gwh run "python ..."\` (Windows PowerShell 5.1; never Cloud Sandbox). Read sibling docs via \`gwh skills read ${name} <relpath>\`. See \`GWH_ADAPTATION.md\` in \`\${GWH_SKILL_DIR}\`.\n\n`;
-    const adaptedBody = body.includes("GWH Local Runtime Note")
-      ? body
-      : `${banner}${body.trimStart()}`;
-    const finalSkillMd =
-      frontmatter !== null ? `---\n${frontmatter}\n---\n\n${adaptedBody}` : adaptedBody;
-    atomicWriteTextSync(dstSkillMd, finalSkillMd, "utf-8", "\n");
+    if (!hasUpstreamIntegrityGuard(dstSkillDir)) {
+      const rawContent = fs.readFileSync(dstSkillMd, "utf8");
+      const rewritten = rewriteLegacyToolRefs(rewriteHardcodedGeminiSkillPaths(rawContent, name));
+      const { frontmatter, body } = extractFrontmatterBlock(rewritten);
+      const banner = `> **GWH Local Runtime Note**: Run this skill's scripts locally via \`gwh run "python ..."\` (Windows PowerShell 5.1; never Cloud Sandbox). Read sibling docs via \`gwh skills read ${name} <relpath>\`. See \`GWH_ADAPTATION.md\` in \`\${GWH_SKILL_DIR}\`.\n\n`;
+      const adaptedBody = body.includes("GWH Local Runtime Note")
+        ? body
+        : `${banner}${body.trimStart()}`;
+      const finalSkillMd =
+        frontmatter !== null ? `---\n${frontmatter}\n---\n\n${adaptedBody}` : adaptedBody;
+      atomicWriteTextSync(dstSkillMd, finalSkillMd, "utf-8", "\n");
+    }
 
     const adaptationPath = path.join(dstSkillDir, "GWH_ADAPTATION.md");
     atomicWriteTextSync(adaptationPath, buildOfficeAdaptationNote(name), "utf-8", "\n");
@@ -1350,8 +1366,19 @@ async function handleSkills(args: string[], ctx: CliContext): Promise<CommandRes
     const decoded = readDecodedTextFile(match.skillFilePath, match.displayPath);
     const skillDirPosix = match.skillDir.replace(/\\/g, "/");
     let body = stripMarkdownFrontmatter(decoded.text)
-      .replace(/\$\{(?:GWH_SKILL_DIR|CLAUDE_SKILL_DIR|ZCODE_SKILL_DIR|HARNESS_SKILL_DIR)\}/g, skillDirPosix)
+      .replace(
+        /\$\{(?:GWH_SKILL_DIR|CLAUDE_SKILL_DIR|ZCODE_SKILL_DIR|HARNESS_SKILL_DIR|SKILL_DIR)\}/g,
+        skillDirPosix,
+      )
       .trim();
+
+    if (
+      fs.existsSync(path.join(match.skillDir, "GWH_ADAPTATION.md")) &&
+      !body.includes("GWH Local Runtime Note")
+    ) {
+      const runtimeBanner = `> **GWH Local Runtime Note**: Run this skill's scripts locally via PowerShell using \`python\` (not \`python3\`; never Cloud Sandbox). Read sibling docs via \`skills read ${match.name} <relpath>\`. Full notes in \`GWH_ADAPTATION.md\` under \`${skillDirPosix}\`.\n\n`;
+      body = `${runtimeBanner}${body}`;
+    }
 
     let truncated = false;
     if (utf8Bytes(body) > MAX_INSPECT_BYTES) {
@@ -1603,19 +1630,37 @@ async function handleSkills(args: string[], ctx: CliContext): Promise<CommandRes
 
     const copiedCount = copyDirectorySafe(srcDir, dstDir);
     const dstSkillMd = path.join(dstDir, "SKILL.md");
-    const rewritten = rewriteLegacyToolRefs(fs.readFileSync(dstSkillMd, "utf8"));
-    atomicWriteTextSync(dstSkillMd, rewritten, "utf-8", "\n");
+    const preservedUpstream = hasUpstreamIntegrityGuard(dstDir);
+    if (preservedUpstream) {
+      atomicWriteTextSync(
+        path.join(dstDir, "GWH_ADAPTATION.md"),
+        buildOfficeAdaptationNote(targetName),
+        "utf-8",
+        "\n",
+      );
+    } else {
+      const rewritten = rewriteLegacyToolRefs(
+        rewriteHardcodedGeminiSkillPaths(fs.readFileSync(dstSkillMd, "utf8"), targetName),
+      );
+      atomicWriteTextSync(dstSkillMd, rewritten, "utf-8", "\n");
+    }
 
     const displayDst = formatDisplayLocation(ctx.cwd, ctx.globalHome, dstDir);
     if (ctx.json) {
       return {
         exitCode: EXIT_CODES.OK,
-        stdout: JSON.stringify({ name: targetName, target: displayDst, filesCopied: copiedCount }, null, 2),
+        stdout: JSON.stringify(
+          { name: targetName, target: displayDst, filesCopied: copiedCount, preservedUpstream },
+          null,
+          2,
+        ),
       };
     }
     return {
       exitCode: EXIT_CODES.OK,
-      stdout: `Imported skill "${targetName}" to ${displayDst} (${copiedCount} file(s), legacy tool references rewritten in SKILL.md).`,
+      stdout: preservedUpstream
+        ? `Imported skill "${targetName}" to ${displayDst} (${copiedCount} file(s), SKILL.md preserved verbatim for upstream integrity guard; added GWH_ADAPTATION.md).`
+        : `Imported skill "${targetName}" to ${displayDst} (${copiedCount} file(s), legacy tool references rewritten in SKILL.md).`,
     };
   }
 
