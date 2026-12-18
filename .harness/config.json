@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "name": "gemini-web-harness",
+  "shell": {
+    "dialect": "windows-powershell-5.1",
+    "node": "node",
+    "python": "python",
+    "prefer_cli": "gwh"
+  },
+  "budgets": {
+    "bootBytes": 8000,
+    "skillCatalogBytes": 3200,
+    "readDefaultMaxBytes": 262144,
+    "readMaxTokens": 25000,
+    "runSuccessSpillBytes": 30720,
+    "runErrorHeadBytes": 5120,
+    "runErrorTailBytes": 5120,
+    "grepSpillBytes": 20480
+  },
+  "reminders": {
+    "enabled": true,
+    "todoDriftThreshold": 8,
+    "handoffIntervalCalls": 25
+  },
+  "safety": {
+    "maxUndoSteps": 50,
+    "allowDestructivePatterns": [],
+    "blockForegroundSleepSeconds": 25
+  },
+  "verify": {
+    "commands": [
+      "npm run typecheck",
+      "node dist/gwh.mjs skills validate",
+      "npm test"
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "gemini-web-harness",
+  "version": "2.0.0",
+  "description": "Zero-dependency single-file CLI harness (gwh) for Gemini Web Task Mode",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Frisk239/gemini-web-harness.git"
+  },
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "bin": {
+    "gwh": "./dist/gwh.mjs"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.0"
+  }
+}

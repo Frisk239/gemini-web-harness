@@ -1,0 +1,21 @@
+# Reference repositories (read-only inspiration, not tracked in this repo)
+reference/
+
+# Local harness runtime state, caches & ephemeral outputs
+.harness/state/
+.harness/cache/
+.harness/tmp/
+.harness/probe_result*.json
+.harness/probe_result*.txt
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# Python / Node caches
+__pycache__/
+*.pyc
+node_modules/
